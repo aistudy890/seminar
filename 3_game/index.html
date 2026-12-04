@@ -1,0 +1,2838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>편의점 마감 5분 전 - RETRO POS GAME</title>
+<style>
+  @font-face {
+    font-family: 'DungGeunMo';
+    src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/DungGeunMo.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --bg-night: #121426;
+    --bg-store: #21273f;
+    --panel-bg: #f4f1de;
+    --border-dark: #0c0d17;
+    --accent-teal: #2ec4b6;
+    --accent-orange: #ff9f1c;
+    --accent-red: #e71d36;
+    --accent-green: #38b000;
+    --accent-blue: #3a86ff;
+    --accent-yellow: #ffbe0b;
+    --text-dark: #161829;
+    --font-pixel: 'DungGeunMo', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Courier New', monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-night);
+    color: #fff;
+    font-family: var(--font-pixel);
+    overflow: hidden;
+    image-rendering: pixelated;
+  }
+
+  img.pixel-sprite {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .pixel-btn {
+    font-family: var(--font-pixel);
+    border: 2px solid var(--border-dark);
+    background: var(--accent-yellow);
+    color: var(--text-dark);
+    padding: 5px 7px;
+    cursor: pointer;
+    box-shadow: inset -2px -2px 0px rgba(0,0,0,0.25), inset 2px 2px 0px rgba(255,255,255,0.45), 2px 2px 0px #000;
+    transition: transform 0.05s;
+    font-size: 12px;
+    line-height: 1.2;
+    touch-action: manipulation;
+  }
+  .pixel-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: inset 2px 2px 0px rgba(0,0,0,0.28);
+  }
+  .pixel-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: grayscale(0.4);
+  }
+  .pixel-btn.teal { background: var(--accent-teal); color: #07131c; }
+  .pixel-btn.red { background: var(--accent-red); color: #fff; }
+  .pixel-btn.green { background: var(--accent-green); color: #fff; }
+  .pixel-btn.blue { background: var(--accent-blue); color: #fff; }
+  .pixel-btn.orange { background: var(--accent-orange); color: #111; }
+  .pixel-btn.purple { background: #9d4edd; color: #fff; }
+  .pixel-btn.dark { background: #3b4266; color: #fff; }
+  .pixel-btn.light { background: #fffdf5; color: #111; }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(46, 196, 182, 0.08), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(255, 159, 28, 0.08), transparent 40%),
+      var(--bg-night);
+  }
+
+  /* Top Bar */
+  #top-bar {
+    width: 100%;
+    max-width: 940px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    background: #171a2e;
+    border-bottom: 3px solid #090a12;
+    gap: 6px;
+    flex-shrink: 0;
+    z-index: 40;
+  }
+  body.is-fullscreen #top-bar {
+    max-width: 1200px;
+  }
+  .brand-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: var(--accent-yellow);
+    text-shadow: 2px 2px 0 #000;
+    white-space: nowrap;
+  }
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .top-controls .pixel-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  /* Game Frame */
+  #game-shell {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    overflow: hidden;
+    min-height: 0;
+  }
+  #game-frame {
+    width: 100%;
+    height: 100%;
+    max-width: 920px;
+    max-height: 590px;
+    background: var(--bg-store);
+    border: 3px solid #090a12;
+    box-shadow: 0 0 0 2px #383e63, 0 10px 24px rgba(0,0,0,0.75);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.is-fullscreen.mode-pc #game-frame {
+    max-width: 1180px;
+    max-height: 760px;
+  }
+
+  body.mode-mobile #game-frame {
+    max-width: 390px;
+    max-height: 690px;
+    border-radius: 10px;
+  }
+  body.is-fullscreen.mode-mobile #game-frame {
+    max-width: 430px;
+    max-height: 820px;
+  }
+  body.mode-mobile .hide-mob {
+    display: none;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .screen.active {
+    display: flex;
+  }
+
+  /* ================= TITLE SCREEN ================= */
+  #title-screen {
+    background: linear-gradient(180deg, #101428 0%, #1c2440 60%, #2a3152 100%);
+    align-items: center;
+    padding: 14px;
+    text-align: center;
+    overflow-y: auto;
+  }
+  .title-inner {
+    margin: auto 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .store-sign {
+    background: #14182a;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 3px #000, 0 0 20px rgba(46, 196, 182, 0.38);
+    padding: 12px 18px;
+    margin-bottom: 12px;
+    max-width: 490px;
+    width: 100%;
+  }
+  .store-sign-strip {
+    height: 8px;
+    background: repeating-linear-gradient(90deg, var(--accent-teal) 0 26px, var(--accent-orange) 26px 52px, #fff 52px 64px);
+    border: 2px solid #000;
+    margin-bottom: 8px;
+  }
+  .store-sign h1 {
+    margin: 4px 0;
+    font-size: clamp(22px, 4vw, 32px);
+    color: var(--accent-yellow);
+    text-shadow: 3px 3px 0 #000;
+  }
+  .store-sign p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #bde0fe;
+  }
+
+  /* Cute Pixel Characters Parade on Title */
+  .title-mascot-stage {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    align-items: flex-end;
+    margin: 4px 0 14px;
+    padding: 10px 22px 8px;
+    background: rgba(12, 15, 30, 0.65);
+    border: 2px solid #3c456e;
+    border-bottom: 5px solid #2ec4b6;
+    box-shadow: 0 4px 0 #090a12;
+  }
+  .mascot-char {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: pixelHop 0.9s steps(2, end) infinite;
+  }
+  .mascot-char:nth-child(2) { animation-delay: 0.2s; }
+  .mascot-char:nth-child(3) { animation-delay: 0.45s; }
+  .mascot-char:nth-child(4) { animation-delay: 0.65s; }
+  @keyframes pixelHop {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+  .mascot-shadow {
+    width: 34px;
+    height: 4px;
+    background: rgba(0, 0, 0, 0.45);
+    margin-top: 2px;
+  }
+
+  .title-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 360px;
+  }
+  .title-actions .big-btn {
+    padding: 11px 12px;
+    font-size: 14px;
+  }
+  .title-sub-note {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #a3b1e0;
+    line-height: 1.45;
+  }
+
+  /* ================= HOW TO PLAY SCREEN ================= */
+  #howto-screen {
+    background: #171c33;
+    padding: 10px;
+    overflow-y: auto;
+    align-items: center;
+  }
+  .howto-container {
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: auto 0;
+  }
+  .howto-header {
+    background: #111526;
+    border: 3px solid #000;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .howto-header h2 {
+    margin: 0;
+    font-size: 17px;
+    color: var(--accent-yellow);
+  }
+  .mode-badge {
+    background: var(--accent-teal);
+    color: #06131c;
+    padding: 3px 8px;
+    font-size: 11px;
+    border: 2px solid #000;
+  }
+  .howto-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  body.mode-mobile .howto-grid {
+    grid-template-columns: 1fr;
+  }
+  .howto-card {
+    background: var(--panel-bg);
+    color: var(--text-dark);
+    border: 3px solid #000;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.4);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    line-height: 1.42;
+  }
+  .howto-card h3 {
+    margin: 0;
+    font-size: 13px;
+    background: #232946;
+    color: var(--accent-yellow);
+    padding: 4px 7px;
+    border: 2px solid #000;
+  }
+  .howto-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    background: #fff;
+    border: 2px solid #ccc;
+    padding: 4px 6px;
+  }
+  .step-num {
+    background: var(--accent-teal);
+    color: #000;
+    border: 2px solid #000;
+    padding: 1px 5px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .howto-footer {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 4px 0;
+  }
+  .howto-footer .pixel-btn {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  /* ================= HUD BAR ================= */
+  .hud-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #131628;
+    border-bottom: 2px solid #090a12;
+    padding: 4px 8px;
+    gap: 5px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .hud-stat {
+    background: #232844;
+    border: 2px solid #090a12;
+    padding: 3px 7px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .hud-clock {
+    font-size: 16px;
+    color: #ff4d6d;
+    background: #0a0c14;
+    border: 2px solid #4e5682;
+    padding: 1px 8px;
+    letter-spacing: 1px;
+  }
+  .hud-clock.urgent {
+    animation: pulseUrgent 0.55s infinite alternate;
+  }
+  @keyframes pulseUrgent {
+    from { background: #0a0c14; color: #ff4d6d; }
+    to { background: #8c0018; color: #fff; }
+  }
+  .phase-tag {
+    font-size: 10px;
+    padding: 2px 5px;
+    border: 2px solid #000;
+    background: var(--accent-teal);
+    color: #06131c;
+  }
+  .phase-tag.busy { background: var(--accent-orange); }
+  .phase-tag.rush { background: var(--accent-red); color: #fff; }
+
+  /* ================= SINGLE PLAYER LAYOUT ================= */
+  .play-body-1p {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    gap: 5px;
+    padding: 5px;
+    overflow-y: auto;
+    min-height: 0;
+    background: #272d47;
+  }
+  body.mode-mobile .play-body-1p {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .store-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 0;
+  }
+
+  .store-scene {
+    background: linear-gradient(180deg, #333c61 0%, #404a75 66%, #262c47 66%, #1f243b 100%);
+    border: 2px solid #090a12;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 122px;
+    position: relative;
+  }
+  body.mode-mobile .store-scene {
+    min-height: 110px;
+    padding: 5px;
+  }
+
+  .scene-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .queue-box {
+    background: rgba(10, 12, 22, 0.72);
+    border: 2px solid #090a12;
+    padding: 3px 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .fridge-widget {
+    background: #d8f3dc;
+    border: 2px solid #090a12;
+    padding: 3px 5px;
+    color: #111;
+    font-size: 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .fridge-slots {
+    display: flex;
+    gap: 3px;
+  }
+  .fridge-slot {
+    width: 22px;
+    height: 22px;
+    background: #1b4332;
+    border: 2px solid #090a12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .fridge-slot.empty {
+    background: #ffe5ec;
+    border: 2px dashed #e71d36;
+    color: #e71d36;
+    font-size: 11px;
+    animation: blinkDuty 0.7s infinite alternate;
+  }
+  @keyframes blinkDuty {
+    from { transform: scale(1); background: #ffe5ec; }
+    to { transform: scale(1.05); background: #ffccd5; }
+  }
+
+  .customer-stage {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .cust-avatar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .patience-track {
+    width: 58px;
+    height: 7px;
+    background: #111;
+    border: 2px solid #000;
+    margin-bottom: 2px;
+  }
+  .patience-fill {
+    height: 100%;
+    background: var(--accent-green);
+    transition: width 0.2s linear, background-color 0.2s;
+  }
+  .speech-bubble {
+    background: #fff;
+    color: #111;
+    border: 2px solid #000;
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.35);
+    padding: 5px 7px;
+    font-size: 11px;
+    max-width: 235px;
+  }
+  .speech-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 3px;
+  }
+  .tag-pill {
+    font-size: 9px;
+    padding: 1px 4px;
+    border: 1px solid #000;
+    background: #ffe066;
+    color: #000;
+  }
+  .tag-pill.card { background: #a0c4ff; }
+  .tag-pill.cash { background: #b7e4c7; }
+  .tag-pill.bag  { background: #ffd6a5; }
+  .tag-pill.id19 { background: #ffadad; }
+  .tag-pill.minor { background: #c77dff; color: #fff; }
+  .tag-pill.done { background: #dee2e6; text-decoration: line-through; opacity: 0.65; }
+
+  .counter-desk {
+    flex: 1;
+    background: #e9d8a6;
+    border: 2px solid #090a12;
+    box-shadow: inset 0 4px 0 #f7edd2, inset 0 -4px 0 #c9ab6b;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 5px;
+    min-height: 0;
+  }
+  .counter-title {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #5c4720;
+  }
+  .basket-tray {
+    flex: 1;
+    min-height: 66px;
+    background: rgba(0,0,0,0.07);
+    border: 2px dashed #9e7f42;
+    padding: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .basket-item {
+    width: 56px;
+    height: 58px;
+    background: #fffdf5;
+    border: 2px solid #161829;
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    position: relative;
+    font-size: 9px;
+    color: #111;
+  }
+  .basket-item.entered {
+    background: #d8f3dc;
+    border-color: var(--accent-green);
+    opacity: 0.55;
+  }
+  .basket-item.entered::after {
+    content: "OK";
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: var(--accent-green);
+    color: #fff;
+    font-size: 8px;
+    padding: 1px 3px;
+    border: 1px solid #000;
+  }
+
+  .floor-duties-bar {
+    background: #2f354f;
+    border: 2px solid #090a12;
+    padding: 4px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .duty-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+    font-size: 10px;
+    animation: blinkDuty 0.7s infinite alternate;
+  }
+
+  .pos-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 0;
+  }
+
+  .pos-screen-box {
+    background: #121729;
+    border: 2px solid #090a12;
+    padding: 5px 7px;
+    color: #a8f9ff;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .pos-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--accent-yellow);
+    border-bottom: 1px solid #2b3557;
+    padding-bottom: 2px;
+  }
+  .pos-receipt {
+    background: #0a0e1a;
+    border: 1px solid #2b3557;
+    height: 44px;
+    overflow-y: auto;
+    padding: 3px 5px;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .pos-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1c223b;
+    border: 1px solid #2b3557;
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .pos-summary .total-num {
+    color: var(--accent-yellow);
+    font-size: 14px;
+  }
+
+  .pos-body {
+    background: var(--panel-bg);
+    border: 2px solid #090a12;
+    padding: 5px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    color: var(--text-dark);
+  }
+  .pos-section-label {
+    font-size: 10px;
+    color: #4a4e69;
+    display: flex;
+    justify-content: space-between;
+  }
+  .pos-items-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .pos-item-btn {
+    background: #fffdf5;
+    color: #111;
+    padding: 3px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    font-size: 10px;
+  }
+  .pos-item-btn .p-price {
+    font-size: 9px;
+    color: #555;
+  }
+
+  .pos-extra-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+  }
+  .pos-extra-row .pixel-btn {
+    font-size: 10px;
+    padding: 5px 2px;
+  }
+
+  .cash-box {
+    background: #282c42;
+    border: 2px solid #090a12;
+    padding: 4px 5px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cash-top-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #ffd166;
+  }
+  .denoms-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+  }
+  .denoms-grid .pixel-btn {
+    padding: 4px 2px;
+    font-size: 10px;
+  }
+
+  .checklist-panel {
+    background: #1a1f36;
+    border: 2px solid #090a12;
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+  .checklist-head {
+    display: flex;
+    justify-content: space-between;
+    color: var(--accent-teal);
+    margin-bottom: 3px;
+  }
+  .duty-pills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .duty-pill {
+    background: #2a3150;
+    border: 1px solid #000;
+    padding: 2px 3px;
+    text-align: center;
+    font-size: 9px;
+    color: #d7deff;
+  }
+  .duty-pill.done {
+    background: #1b4332;
+    border-color: var(--accent-green);
+    color: #95d5b2;
+  }
+
+  /* ================= 2P VERSUS SCREEN ================= */
+  .vs-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 5px;
+    background: #15182b;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  body.mode-mobile .vs-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+  }
+  .vs-board {
+    background: #232842;
+    border: 3px solid #090a12;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .vs-board.p1 { border-color: var(--accent-blue); }
+  .vs-board.p2 { border-color: var(--accent-orange); }
+  .vs-board.flipped { transform: rotate(180deg); }
+
+  .vs-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #111424;
+    border: 2px solid #000;
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+  .vs-cust-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #303759;
+    border: 2px solid #000;
+    padding: 3px 5px;
+  }
+  .vs-basket {
+    background: #e9d8a6;
+    border: 2px solid #000;
+    padding: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .vs-mini-item {
+    background: #fffdf5;
+    color: #111;
+    border: 1px solid #000;
+    padding: 2px 4px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 9px;
+  }
+  .vs-mini-item.entered {
+    background: #b7e4c7;
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+
+  .vs-pos-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .vs-item-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+  }
+  .vs-item-btns .pixel-btn {
+    padding: 3px 2px;
+    font-size: 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+  .vs-pay-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+  }
+  .vs-pay-row .pixel-btn {
+    padding: 4px 2px;
+    font-size: 9px;
+  }
+  .vs-cash-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+  }
+  .vs-cash-row .pixel-btn {
+    padding: 4px 2px;
+    font-size: 9px;
+  }
+  .vs-attack-banner {
+    background: #9b0014;
+    color: #fff;
+    border: 2px solid #ffbe0b;
+    padding: 4px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    animation: blinkDuty 0.5s infinite alternate;
+  }
+  .vs-hint {
+    font-size: 9px;
+    color: #a8b4e8;
+    background: #121524;
+    padding: 2px 4px;
+    text-align: center;
+  }
+
+  /* Toast & Modal */
+  .float-toast {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translate(-50%, -50%);
+    background: #111;
+    color: var(--accent-yellow);
+    border: 2px solid #fff;
+    padding: 4px 9px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 90;
+    animation: floatUp 0.85s forwards;
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, -20%); }
+    100% { opacity: 0; transform: translate(-50%, -120%); }
+  }
+
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 12, 22, 0.86);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    z-index: 120;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-card {
+    background: var(--panel-bg);
+    color: var(--text-dark);
+    border: 3px solid #000;
+    box-shadow: 5px 5px 0 #000;
+    padding: 14px;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+  }
+  .rank-badge {
+    display: inline-block;
+    font-size: 34px;
+    padding: 4px 16px;
+    background: var(--accent-yellow);
+    border: 3px solid #000;
+    margin: 6px 0;
+  }
+  .result-table {
+    background: #fff;
+    border: 2px solid #000;
+    padding: 7px 9px;
+    font-size: 12px;
+    text-align: left;
+    margin: 8px 0;
+    line-height: 1.65;
+  }
+</style>
+</head>
+<body class="mode-pc">
+<div id="app">
+  <!-- Global Top Controls -->
+  <div id="top-bar">
+    <div class="brand-title">
+      <span>편의점 마감 5분 전</span>
+      <span class="hide-mob" style="font-size:11px; color:#8ecae6;">RETRO POS</span>
+    </div>
+    <div class="top-controls">
+      <button id="btn-fullscreen" class="pixel-btn dark" onclick="toggleFullscreen()">전체화면</button>
+      <button id="btn-view-mode" class="pixel-btn teal" onclick="toggleViewMode()">화면: PC 모드</button>
+      <button id="btn-bgm" class="pixel-btn dark" onclick="toggleBGM()">BGM: OFF</button>
+      <button class="pixel-btn light" onclick="openHowToPage('title')">게임 방법</button>
+      <button class="pixel-btn orange" onclick="goHome()">타이틀</button>
+    </div>
+  </div>
+
+  <div id="game-shell">
+    <div id="game-frame">
+
+      <!-- 1. TITLE SCREEN -->
+      <div id="title-screen" class="screen active">
+        <div class="title-inner">
+          <div class="store-sign">
+            <div class="store-sign-strip"></div>
+            <div style="font-size:11px; color:#2ec4b6;">★★ 퇴근까지 단 5분! 카운터를 사수하라 ★★</div>
+            <h1>편의점 마감 5분 전</h1>
+            <p>손님 물건 포스기 입력 계산 + 마감 전 매장 정리 아케이드</p>
+          </div>
+
+          <!-- Cute Pixel Characters Decoration -->
+          <div class="title-mascot-stage" id="title-mascots"></div>
+
+          <div class="title-actions">
+            <button class="pixel-btn green big-btn" onclick="openHowToPage('single')">
+              ▶ 1인 근무 시작 (마감 5분 전)
+            </button>
+            <button class="pixel-btn blue big-btn" onclick="openHowToPage('versus')">
+              ⚔️ 2인 대전 모드 (1P vs 2P)
+            </button>
+            <button class="pixel-btn light" onclick="openHowToPage('title')">
+              📖 게임 방법 자세히 보기
+            </button>
+          </div>
+
+          <div class="title-sub-note">
+            마우스 클릭 / 모바일 터치 100% 지원 · 상단 버튼으로 전체화면 및 PC/모바일 전환
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. HOW TO PLAY SCREEN -->
+      <div id="howto-screen" class="screen">
+        <div class="howto-container">
+          <div class="howto-header">
+            <h2>📖 근무 수칙 &amp; 게임 방법 안내</h2>
+            <span id="howto-mode-badge" class="mode-badge">출근 전 필수 숙지!</span>
+          </div>
+
+          <div class="howto-grid">
+            <div class="howto-card">
+              <h3>1. 포스기 계산 &amp; 학생 주류 금지!</h3>
+              <div class="howto-step">
+                <span class="step-num">1</span>
+                <span>손님이 카운터에 올린 물건을 확인하고 오른쪽 <b>포스기 상품 버튼</b>을 클릭해 입력합니다.</span>
+              </div>
+              <div class="howto-step">
+                <span class="step-num">2</span>
+                <span><b>성인</b>이 캔맥주(19)를 사면 [🪪 신분증] 확인! 단, <b>학생(중·고등학생)</b>에게는 판매할 수 없으니 <b>[🚫 주류거절]</b>로 회수하세요! (+500원)</span>
+              </div>
+              <div class="howto-step">
+                <span class="step-num">3</span>
+                <span><b>봉투 요청</b> 시 [🛍️ 봉투], <b>카드</b>는 [💳 카드 결제], <b>현금</b>은 거스름돈을 맞춰 [💵 거스름돈 정산] 클릭!</span>
+              </div>
+            </div>
+
+            <div class="howto-card">
+              <h3>2. 마감 전 필수 업무 &amp; 난이도</h3>
+              <div class="howto-step">
+                <span class="step-num">청소</span>
+                <span>매장 바닥에 <b>얼룩</b>이 생기면 클릭해서 걸레질하세요!</span>
+              </div>
+              <div class="howto-step">
+                <span class="step-num">폐기</span>
+                <span><b>폐기 도시락</b>이 뜨면 클릭해서 버리세요!</span>
+              </div>
+              <div class="howto-step">
+                <span class="step-num">진열</span>
+                <span>오른쪽 위 <b>음료 진열대</b>의 빈 칸(점멸)을 클릭해 채우세요!</span>
+              </div>
+              <div class="howto-step">
+                <span class="step-num">난이도</span>
+                <span><b>05:00(여유)</b> → <b>03:30(분주)</b> → <b>01:30(마감 러시!)</b> 순으로 손님이 점점 몰려옵니다!</span>
+              </div>
+            </div>
+
+            <div class="howto-card">
+              <h3>3. 2인 대전 모드 규칙 (1P vs 2P)</h3>
+              <div class="howto-step">
+                <span class="step-num">대결</span>
+                <span>90초 동안 더 높은 매출을 올린 플레이어가 승리합니다! (학생 주류 거절 규칙 동일 적용)</span>
+              </div>
+              <div class="howto-step">
+                <span class="step-num">방해</span>
+                <span><b>3연속 손님 응대 성공</b> 시 상대방 카운터에 <b>바닥 얼룩 방해</b>를 보냅니다!</span>
+              </div>
+            </div>
+
+            <div class="howto-card">
+              <h3>4. PC &amp; 모바일 조작 안내</h3>
+              <div class="howto-step">
+                <span class="step-num">PC</span>
+                <span>1인: 마우스 클릭! / 2인: <b>1P 키보드</b>(`1~4` 상품, `Q` 봉투, `W` 성인, `G` 주류거절, `E` 카드, `A/S/D/Z` 거스름돈, `R` 정산, `F` 청소) vs <b>2P 마우스</b></span>
+              </div>
+              <div class="howto-step">
+                <span class="step-num">모바일</span>
+                <span>세로 화면 최적화! 2인 대전 시 각자 영역을 <b>멀티터치로 동시 조작</b> 가능 (상단 <b>마주보기 회전</b> 지원)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="howto-footer">
+            <button class="pixel-btn dark" onclick="goHome()">← 타이틀로</button>
+            <button id="btn-howto-start-1p" class="pixel-btn green" onclick="startSingleGame()">▶ 1인 근무 시작하기!</button>
+            <button id="btn-howto-start-2p" class="pixel-btn blue" onclick="startVersusGame()">⚔️ 2인 대전 시작하기!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. SINGLE PLAYER SCREEN -->
+      <div id="single-screen" class="screen">
+        <div class="hud-bar">
+          <div class="hud-stat">
+            <span>매출:</span>
+            <b id="sp-score" style="color:#ffd166;">0원</b>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <span id="sp-phase" class="phase-tag">여유</span>
+            <div id="sp-clock" class="hud-clock">05:00</div>
+          </div>
+          <div class="hud-stat">
+            <span>콤보:</span>
+            <b id="sp-combo" style="color:#2ec4b6;">0</b>
+            <span style="margin-left:3px;">평판:</span>
+            <b id="sp-lives">♥♥♥♥♥</b>
+          </div>
+        </div>
+
+        <div class="play-body-1p">
+          <!-- Left: Store & Counter -->
+          <div class="store-col">
+            <div class="store-scene">
+              <div class="scene-top">
+                <div class="queue-box">
+                  <span>대기:</span>
+                  <div id="sp-queue-icons" style="display:flex; gap:2px;"></div>
+                  <span id="sp-queue-count">(0)</span>
+                </div>
+
+                <!-- Closing Duty 3: Fridge -->
+                <div class="fridge-widget">
+                  <span>음료 진열대(클릭)</span>
+                  <div class="fridge-slots" id="sp-fridge-slots"></div>
+                </div>
+              </div>
+
+              <div class="customer-stage" id="sp-customer-stage">
+                <div style="color:#bde0fe; font-size:12px; padding:12px;">손님이 입장하고 있습니다...</div>
+              </div>
+            </div>
+
+            <div class="counter-desk">
+              <div class="counter-title">
+                <span>▼ 손님이 가져온 물건 (포스기에서 클릭해 입력!)</span>
+                <span id="sp-remain-count">남은 품목: 0</span>
+              </div>
+              <div class="basket-tray" id="sp-basket-tray"></div>
+
+              <!-- Closing Duty 1 & 2 -->
+              <div class="floor-duties-bar" id="sp-floor-duties">
+                <span style="font-size:10px; color:#adb5bd;">매장 바닥 &amp; 폐기 상태: 깨끗함</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: POS Machine & Checklist -->
+          <div class="pos-col">
+            <div class="pos-screen-box">
+              <div class="pos-top">
+                <span>★ RETRO-POS v5.0</span>
+                <span id="sp-pos-status">대기 중</span>
+              </div>
+              <div class="pos-receipt" id="sp-receipt"></div>
+              <div class="pos-summary">
+                <span>합계: <b id="sp-total-amt" class="total-num">0원</b></span>
+                <span>결제: <b id="sp-pay-type" style="color:#80ffdb;">-</b></span>
+              </div>
+            </div>
+
+            <div class="pos-body">
+              <div class="pos-section-label">
+                <span>포스기 상품 입력 (클릭)</span>
+                <span style="color:#e71d36;">학생은 캔맥주 판매 금지!</span>
+              </div>
+              <div class="pos-items-grid" id="sp-pos-items"></div>
+
+              <div class="pos-extra-row">
+                <button id="sp-btn-bag" class="pixel-btn orange" onclick="spClickBag()">🛍️ 봉투(+100)</button>
+                <button id="sp-btn-id" class="pixel-btn red" onclick="spClickId()">🪪 신분증</button>
+                <button id="sp-btn-reject" class="pixel-btn purple" onclick="spRejectAlcohol()">🚫 주류거절</button>
+              </div>
+
+              <button id="sp-btn-card" class="pixel-btn blue" style="padding:7px; font-size:13px;" onclick="spClickCard()">
+                💳 카드 단말기 결제
+              </button>
+
+              <div class="cash-box" id="sp-cash-box">
+                <div class="cash-top-info">
+                  <span>받은 돈: <b id="sp-cash-given">0원</b></span>
+                  <span>거스름돈 입력: <b id="sp-cash-change" style="color:#80ffdb;">0원</b></span>
+                </div>
+                <div class="denoms-grid">
+                  <button class="pixel-btn light" onclick="spAddChange(5000)">+5000</button>
+                  <button class="pixel-btn light" onclick="spAddChange(1000)">+1000</button>
+                  <button class="pixel-btn" onclick="spAddChange(500)">+500</button>
+                  <button class="pixel-btn" onclick="spAddChange(100)">+100</button>
+                </div>
+                <div style="display:flex; gap:4px;">
+                  <button class="pixel-btn dark" style="flex:1; font-size:10px;" onclick="spResetChange()">초기화</button>
+                  <button id="sp-btn-cash" class="pixel-btn green" style="flex:2; font-size:12px;" onclick="spClickCash()">💵 거스름돈 정산</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="checklist-panel">
+              <div class="checklist-head">
+                <span>📋 마감 전 필수 업무</span>
+                <span id="sp-duty-pct">0% 완료</span>
+              </div>
+              <div class="duty-pills">
+                <div id="pill-mop" class="duty-pill">바닥청소 0/4</div>
+                <div id="pill-trash" class="duty-pill">폐기정리 0/4</div>
+                <div id="pill-fridge" class="duty-pill">음료진열 0/4</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 2P VERSUS SCREEN -->
+      <div id="versus-screen" class="screen">
+        <div class="hud-bar">
+          <div class="hud-stat" style="border-color:var(--accent-blue);">
+            <b style="color:#72efdd;">1P</b>
+            <span id="vs-score-0">0원</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <div id="vs-clock" class="hud-clock">01:30</div>
+            <button class="pixel-btn dark" style="font-size:10px; padding:3px 6px;" onclick="toggleFlipP1()">마주보기 회전</button>
+          </div>
+          <div class="hud-stat" style="border-color:var(--accent-orange);">
+            <b style="color:#ffbe0b;">2P</b>
+            <span id="vs-score-1">0원</span>
+          </div>
+        </div>
+
+        <div class="vs-grid">
+          <!-- Player 1 Board -->
+          <div class="vs-board p1" id="vs-board-0">
+            <div class="vs-head">
+              <span style="color:#72efdd;">PLAYER 1 · 콤보 <b id="vs-combo-0">0</b></span>
+              <span id="vs-status-0" style="color:#ffd166;">대기</span>
+            </div>
+            <div class="vs-cust-strip" id="vs-cust-0"></div>
+            <div class="vs-basket" id="vs-basket-0"></div>
+            <div id="vs-attack-0"></div>
+            <div class="vs-pos-controls" id="vs-controls-0"></div>
+            <div class="vs-hint">PC: [1~4]물건 [Q]봉투 [W]성인 [G]거절 [E]카드 [A/S/D/Z]거스름 [R]정산 [F]청소</div>
+          </div>
+
+          <!-- Player 2 Board -->
+          <div class="vs-board p2" id="vs-board-1">
+            <div class="vs-head">
+              <span style="color:#ffbe0b;">PLAYER 2 · 콤보 <b id="vs-combo-1">0</b></span>
+              <span id="vs-status-1" style="color:#ffd166;">대기</span>
+            </div>
+            <div class="vs-cust-strip" id="vs-cust-1"></div>
+            <div class="vs-basket" id="vs-basket-1"></div>
+            <div id="vs-attack-1"></div>
+            <div class="vs-pos-controls" id="vs-controls-1"></div>
+            <div class="vs-hint">PC 마우스 클릭 / 모바일 멀티터치 동시 조작!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULT MODAL -->
+      <div id="result-modal" class="modal-overlay">
+        <div class="modal-card">
+          <h2 id="res-title" style="margin:0;">마감 완료!</h2>
+          <div id="res-rank" class="rank-badge">S</div>
+          <div id="res-desc" style="font-size:12px; margin-bottom:5px;"></div>
+          <div id="res-table" class="result-table"></div>
+          <div style="display:flex; gap:8px; justify-content:center;">
+            <button class="pixel-btn green" onclick="replayMode()">다시 플레이</button>
+            <button class="pixel-btn dark" onclick="goHome()">타이틀로</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1. 8-BIT AUDIO ENGINE
+============================================================================ */
+const Sound = (() => {
+  let ctx = null;
+  let bgmOn = false;
+  let bgmTimer = null;
+  let step = 0;
+
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  }
+
+  function tone(freq, dur = 0.07, type = 'square', vol = 0.06, delay = 0) {
+    ensure();
+    if (!ctx) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(ctx.currentTime + delay);
+    o.stop(ctx.currentTime + delay + dur);
+  }
+
+  function beep()   { tone(1350, 0.05, 'square', 0.07); tone(1800, 0.05, 'square', 0.05, 0.04); }
+  function cash()   { tone(987, 0.07, 'square', 0.07); tone(1318, 0.14, 'square', 0.08, 0.07); }
+  function err()    { tone(180, 0.12, 'sawtooth', 0.08); tone(130, 0.15, 'sawtooth', 0.08, 0.09); }
+  function duty()   { tone(523, 0.06, 'triangle', 0.08); tone(784, 0.1, 'triangle', 0.08, 0.06); }
+  function attack() { tone(300, 0.08, 'sawtooth', 0.08); tone(210, 0.14, 'sawtooth', 0.08, 0.08); }
+  function end()    { [523,659,784,1046].forEach((f,i)=>tone(f,0.13,'square',0.08,i*0.1)); }
+
+  const notes = [523, 0, 659, 587, 523, 0, 392, 440, 493, 523, 659, 784, 659, 0, 587, 0];
+  function toggleBGM() {
+    ensure();
+    bgmOn = !bgmOn;
+    if (bgmOn) {
+      step = 0;
+      bgmTimer = setInterval(() => {
+        const f = notes[step % notes.length];
+        if (f > 0) tone(f, 0.08, 'triangle', 0.028);
+        step++;
+      }, 210);
+    } else {
+      clearInterval(bgmTimer);
+    }
+    return bgmOn;
+  }
+
+  return { beep, cash, err, duty, attack, end, toggleBGM };
+})();
+
+/* ============================================================================
+   2. PIXEL ART SPRITE ENGINE
+============================================================================ */
+const Sprites = {};
+
+function buildSprite(rows, palette, px = 3) {
+  const h = rows.length;
+  const w = rows[0].length;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const ch = rows[y][x];
+      if (ch !== '.' && palette[ch]) {
+        g.fillStyle = palette[ch];
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+  return { url: c.toDataURL(), w: w * px, h: h * px };
+}
+
+function spriteTag(key, scale = 1) {
+  const s = Sprites[key];
+  if (!s) return '';
+  return `<img class="pixel-sprite" src="${s.url}" width="${Math.round(s.w*scale)}" height="${Math.round(s.h*scale)}" alt="${key}">`;
+}
+
+function initSprites() {
+  /* Cute Title Mascot Characters (12x12) */
+  Sprites.mascot_clerk = buildSprite([
+    '...TTTTTT...',
+    '..TTTTTTTT..',
+    '..oYYYYYYo..',
+    '.oHHSSSSHHo.',
+    '.oSoSSSSoSo.',
+    '.oSPSSSSPSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTWWTTo..',
+    '.oTTTTTTTTTo',
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', T:'#2ec4b6', Y:'#ffbe0b', H:'#3d2c2e', S:'#ffe5d9', P:'#ff8fa3', M:'#e63946', W:'#ffffff' }, 4);
+
+  Sprites.mascot_cat = buildSprite([
+    '.oo......oo.',
+    '.oYo....oYo.',
+    '.oYYooooYYo.',
+    'oYYYYYYYYYYo',
+    'oYoYYYYYYoYo',
+    'oPYYWWWWYYPo',
+    '.oYYWWWWYYo.',
+    '..oooooooo..',
+    '..oTTTTTTo..',
+    '.oTTTTTTTTTo',
+    '..oYYYYYYo..',
+    '..oo....oo..'
+  ], { o:'#111', Y:'#ffd166', P:'#ff8fa3', W:'#ffffff', T:'#2ec4b6' }, 4);
+
+  Sprites.mascot_bear = buildSprite([
+    '.oo......oo.',
+    'oBBo....oBBo',
+    '.oBooooooBo.',
+    '.oBBBBBBBBo.',
+    'oBBoBBBBoBBo',
+    'oBPBWWWWBPBo',
+    '.oBBWWWWBBo.',
+    '..oooooooo..',
+    '..oRRRRRRo..',
+    '.oRRRRRRRRRo',
+    '..oBBBBBBo..',
+    '..oo....oo..'
+  ], { o:'#111', B:'#b07d62', P:'#ff8fa3', W:'#fff1e6', R:'#ff9f1c' }, 4);
+
+  Sprites.mascot_chick = buildSprite([
+    '.....oo.....',
+    '....oYYo....',
+    '..ooYYYYoo..',
+    '.oYYYYYYYYo.',
+    '.oYoYYYYoYo.',
+    '.oPYOOOOYPo.',
+    '.oYYYYYYYYo.',
+    '..oYYYYYYo..',
+    '.oYYYYYYYYo.',
+    '.oYTTTTTTYo.',
+    '..oYYYYYYo..',
+    '...oo..oo...'
+  ], { o:'#111', Y:'#ffea00', P:'#ff8fa3', O:'#ff7b00', T:'#3a86ff' }, 4);
+
+  /* Store Items */
+  Sprites.kimbap = buildSprite([
+    '....oooo....',
+    '...oWWWWo...',
+    '..oWWWWWWo..',
+    '..oWRRRRWo..',
+    '.oWWWWWWWWo.',
+    '.oBBBBBBBBo.',
+    'oBBBBBBBBBBo',
+    'oBBBBBBBBBBo',
+    '.oooooooooo.'
+  ], { o:'#111', W:'#f8f9fa', R:'#e63946', B:'#212529' }, 3);
+
+  Sprites.ramen = buildSprite([
+    '..oooooooo..',
+    '.oYYYYYYYYo.',
+    '.oRRRRRRRRo.',
+    '..oWWWWWWo..',
+    '..oRRRRRRo..',
+    '..oRYYYYRo..',
+    '..oRRRRRRo..',
+    '...oWWWWo...',
+    '...oooooo...'
+  ], { o:'#111', Y:'#ffbe0b', R:'#e71d36', W:'#fff' }, 3);
+
+  Sprites.milk = buildSprite([
+    '....oooo....',
+    '....oBBo....',
+    '...oYYYYo...',
+    '..oYYYYYYo..',
+    '..oYYWWYYo..',
+    '..oYYYYYYo..',
+    '..oYYYYYYo..',
+    '...oYYYYo...',
+    '...oooooo...'
+  ], { o:'#111', B:'#fff', Y:'#ffd166', W:'#fff' }, 3);
+
+  Sprites.sandwich = buildSprite([
+    '.....oo.....',
+    '...ooCCoo...',
+    '..oCCCCCCo..',
+    '.oGGGGGGGGo.',
+    '.oRRRRRRRRo.',
+    'oCCCCCCCCCCo',
+    'oooooooooooo'
+  ], { o:'#111', C:'#f4d35e', G:'#38b000', R:'#e63946' }, 3);
+
+  Sprites.snack = buildSprite([
+    '..oooooooo..',
+    '.oOOOOOOOOo.',
+    '..oOOYYOOo..',
+    '..oOYRRYOo..',
+    '..oOOYYOOo..',
+    '..oOOOOOOo..',
+    '.oOOOOOOOOo.',
+    '..oooooooo..'
+  ], { o:'#111', O:'#ff7b00', Y:'#ffe066', R:'#d90429' }, 3);
+
+  Sprites.beer = buildSprite([
+    '...oooooo...',
+    '..oSSSSSSo..',
+    '..oBBBBBBoo.'.slice(0,12),
+    '..oBYYYYBo..',
+    '..oBRRRRBo..',
+    '..oBYYYYBo..',
+    '..oBBBBBBoo.'.slice(0,12),
+    '..oSSSSSSo..',
+    '...oooooo...'
+  ], { o:'#111', S:'#adb5bd', B:'#1d3557', Y:'#ffbe0b', R:'#e63946' }, 3);
+
+  /* 12 Distinct Customer Pixel Sprites (12x12) */
+  Sprites.cust_highschool = buildSprite([
+    '...oooooo...',
+    '..oHHHHHHo..',
+    '.oHHSSSSHHo.',
+    '.oSSoSSoSSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTWWTTo..',
+    '.oTTTNNTTTTo'.slice(0,12),
+    '.oTTTNNTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#1b1d2e', S:'#ffd6a5', M:'#d62828', T:'#2b3a67', W:'#ffffff', N:'#ffbe0b' }, 4);
+
+  Sprites.cust_middleschool = buildSprite([
+    '...oooooo...',
+    '..oHHHHHHo..',
+    '.oHHSSSSHHo.',
+    '.oSSoSSoSSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTWWTTo..',
+    '.oTWTTTTTWTo'.slice(0,12),
+    '.oTWTTTTTWTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#4a3423', S:'#ffdfb8', M:'#e76f51', T:'#1d3557', W:'#a8dadc' }, 4);
+
+  Sprites.cust_worker = buildSprite([
+    '...oooooo...',
+    '..oHHHHHHo..',
+    '.oHHSSSSHHo.',
+    '.oSSoSSoSSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTWWTTo..',
+    '.oTTTNNTTTTo'.slice(0,12),
+    '.oTTTNNTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#2b2d42', S:'#ffcdb2', M:'#b56576', T:'#495057', W:'#ffffff', N:'#e63946' }, 4);
+
+  Sprites.cust_college = buildSprite([
+    '...oooooo...',
+    '..oHHHHHHo..',
+    '.oHHSSSSHHo.',
+    '.oSGoSSoGSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTTTTTo..',
+    '.oTTTWWTTo..',
+    '.oTTTTTTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#5c4742', S:'#ffd6a5', G:'#4cc9f0', M:'#d62828', T:'#2ec4b6', W:'#ffffff' }, 4);
+
+  Sprites.cust_grandma = buildSprite([
+    '..oooooooo..',
+    '.oHHHHHHHHo.',
+    '.oHHSSSSHHo.',
+    '.oSSoSSoSSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTWWTTo..',
+    '.oTTTTTTTTTo'.slice(0,12),
+    '.oTTTTTTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#ced4da', S:'#ffe5d9', M:'#e56b6f', T:'#9d4edd', W:'#f8edeb' }, 4);
+
+  Sprites.cust_grandpa = buildSprite([
+    '...oooooo...',
+    '..oHHHHHHo..',
+    '.oHHSSSSHHo.',
+    '.oSSoSSoSSo.',
+    '.oSSHHHHSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTWWTTo..',
+    '.oTTVVVVTTTo'.slice(0,12),
+    '.oTTVVVVTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#f1faee', S:'#ffcdb2', M:'#b56576', T:'#dad7cd', W:'#ffffff', V:'#588157' }, 4);
+
+  Sprites.cust_uncle = buildSprite([
+    '...oooooo...',
+    '..oHHHHHHo..',
+    '.oHHSSSSHHo.',
+    '.oSSoSSoSSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTTTTTo..',
+    '.oTTTTTTTTTo'.slice(0,12),
+    '.oTTTTTTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#582f0e', S:'#ffd6a5', M:'#bc4749', T:'#ff9f1c' }, 4);
+
+  Sprites.cust_runner = buildSprite([
+    '...oooooo...',
+    '..oHHHHHHo..',
+    '.oRRRRRRRRo.',
+    '.oSSoSSoSSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTTTTTo..',
+    '.oTTWTTTWTTo'.slice(0,12),
+    '.oTTTTTTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#22223b', R:'#e63946', S:'#ffcdb2', M:'#d62828', T:'#80ed99', W:'#ffffff' }, 4);
+
+  Sprites.cust_rider = buildSprite([
+    '..oooooooo..',
+    '.oBBBBBBBBo.',
+    '.oBGGGGGGGBo'.slice(0,12),
+    '.oSSoSSoSSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTTTTTo..',
+    '.oTTTTTTTTTo'.slice(0,12),
+    '.oTTTTTTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', B:'#0077b6', G:'#90e0ef', S:'#ffd6a5', M:'#d62828', T:'#ffbe0b' }, 4);
+
+  Sprites.cust_nurse = buildSprite([
+    '...oooooo...',
+    '..oHHHHHHo..',
+    '.oHHSSSSHHo.',
+    '.oSSoSSoSSo.',
+    '.oWWWWWWWWo.',
+    '..oWWWWWWo..',
+    '...oooooo...',
+    '..oTTWWTTo..',
+    '.oTTTTTTTTTo'.slice(0,12),
+    '.oTTTTTTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', H:'#3d2c2e', S:'#ffe5d9', W:'#ffffff', T:'#48cae4' }, 4);
+
+  Sprites.cust_hiphop = buildSprite([
+    '...oooooo...',
+    '..oRRRRRRo..',
+    '.oRRRRRRRRo.',
+    '.oSGoSSoGSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTTTTTo..',
+    '.oTTTTTTTTTo'.slice(0,12),
+    '.oTTTTTTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', R:'#d90429', G:'#111111', S:'#ffd6a5', M:'#b56576', T:'#212529' }, 4);
+
+  Sprites.cust_artist = buildSprite([
+    '..oooooooo..',
+    '.oBBBBBBBBo.',
+    '.oHHSSSSHHo.',
+    '.oSSoSSoSSo.',
+    '.oSSSSSSSSo.',
+    '..oSSMMSSo..',
+    '...oooooo...',
+    '..oTTTTTTo..',
+    '.oWWWWWWWWWo'.slice(0,12),
+    '.oTTTTTTTTTo'.slice(0,12),
+    '..oTTTTTTo..',
+    '..oo....oo..'
+  ], { o:'#111', B:'#6a040f', H:'#3c2f2f', S:'#ffdfb8', M:'#e63946', T:'#f4a261', W:'#264653' }, 4);
+
+  /* Duty Props */
+  Sprites.spill = buildSprite([
+    '...oooooo...',
+    '.ooBBBBBBoo.',
+    'oBBBBWWBBBBo',
+    'oBBBBBBBBBBo',
+    '.ooBBBBBBoo.',
+    '...oooooo...'
+  ], { o:'#111', B:'#7f5539', W:'#ddb892' }, 2);
+
+  Sprites.bento = buildSprite([
+    '..oooooooo..',
+    '.oBBBBBBBBo.',
+    '.oBRRWWYYBo.',
+    '.oBGGGGWWBo.',
+    '.oBBBBBBBBo.',
+    '..oooooooo..'
+  ], { o:'#111', B:'#343a40', R:'#e63946', W:'#fff', Y:'#ffbe0b', G:'#38b000' }, 2);
+
+  Sprites.drink = buildSprite([
+    '..ooo..',
+    '..oBo..',
+    '.oTTTo.',
+    '.oTWTo.',
+    '.oTTTo.',
+    '.ooooo.'
+  ], { o:'#111', B:'#fff', T:'#2ec4b6', W:'#caf0f8' }, 3);
+}
+
+/* ============================================================================
+   3. CATALOG & 12 CUSTOMER PROFILES
+============================================================================ */
+const ITEMS = [
+  { id: 'kimbap',   name: '삼각김밥',   price: 1200, sprite: 'kimbap',   alcohol: false },
+  { id: 'ramen',    name: '컵라면',     price: 1500, sprite: 'ramen',    alcohol: false },
+  { id: 'milk',     name: '바나나우유', price: 1700, sprite: 'milk',     alcohol: false },
+  { id: 'sandwich', name: '샌드위치',   price: 2800, sprite: 'sandwich', alcohol: false },
+  { id: 'snack',    name: '포테토칩',   price: 1800, sprite: 'snack',    alcohol: false },
+  { id: 'beer',     name: '캔맥주(19)', price: 2900, sprite: 'beer',     alcohol: true }
+];
+
+const VS_ITEMS = [ITEMS[0], ITEMS[1], ITEMS[2], ITEMS[5]];
+
+const CUST_PROFILES = [
+  { name: '고등학생',      sprite: 'cust_highschool',   isMinor: true,  speed: 1.0,  line: '야자 끝나고 들렀어요!' },
+  { name: '중학생',        sprite: 'cust_middleschool', isMinor: true,  speed: 1.05, line: '학원 가기 전에 사갈게요!' },
+  { name: '직장인',        sprite: 'cust_worker',       isMinor: false, speed: 1.1,  line: '야근 후 퇴근길입니다...' },
+  { name: '대학생',        sprite: 'cust_college',      isMinor: false, speed: 1.0,  line: '밤샘 과제용 야식 샀어요!' },
+  { name: '할머니',        sprite: 'cust_grandma',      isMinor: false, speed: 0.78, line: '천천히 계산해 주셔요~' },
+  { name: '할아버지',      sprite: 'cust_grandpa',      isMinor: false, speed: 0.82, line: '마감 전이라 다행이구먼.' },
+  { name: '동네 아저씨',   sprite: 'cust_uncle',        isMinor: false, speed: 1.2,  line: '어이 알바, 계산 좀 빨리!' },
+  { name: '운동 러너',     sprite: 'cust_runner',       isMinor: false, speed: 1.05, line: '밤 러닝하고 목말라서요!' },
+  { name: '배달 라이더',   sprite: 'cust_rider',        isMinor: false, speed: 1.25, line: '콜 기다리는 중! 후딱 부탁해요!' },
+  { name: '야간 간호사',   sprite: 'cust_nurse',        isMinor: false, speed: 0.95, line: '야간 교대 전에 들렀어요~' },
+  { name: '스트릿 청년',   sprite: 'cust_hiphop',       isMinor: false, speed: 1.05, line: '마감 세이프! 럭키~' },
+  { name: '밤샘 디자이너', sprite: 'cust_artist',       isMinor: false, speed: 1.0,  line: '마감은 우리 둘 다 힘드네요...' }
+];
+
+/* ============================================================================
+   4. NAVIGATION, FULLSCREEN & VIEW MODE
+============================================================================ */
+let viewMode = 'pc';
+let lastPlayedMode = 'single';
+let p1Flipped = false;
+
+function updateBodyClasses() {
+  const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  document.body.classList.toggle('mode-pc', viewMode === 'pc');
+  document.body.classList.toggle('mode-mobile', viewMode === 'mobile');
+  document.body.classList.toggle('is-fullscreen', isFull);
+
+  const fsBtn = document.getElementById('btn-fullscreen');
+  if (fsBtn) {
+    fsBtn.textContent = isFull ? '창모드' : '전체화면';
+    fsBtn.className = isFull ? 'pixel-btn green' : 'pixel-btn dark';
+  }
+}
+
+function applyViewMode(mode) {
+  viewMode = mode;
+  document.getElementById('btn-view-mode').textContent = mode === 'mobile' ? '화면: 모바일 모드' : '화면: PC 모드';
+  updateBodyClasses();
+}
+
+function toggleViewMode() {
+  applyViewMode(viewMode === 'pc' ? 'mobile' : 'pc');
+}
+
+function toggleFullscreen() {
+  const elem = document.documentElement;
+  const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!isFull) {
+    if (elem.requestFullscreen) elem.requestFullscreen().catch(() => {});
+    else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
+}
+
+document.addEventListener('fullscreenchange', updateBodyClasses);
+document.addEventListener('webkitfullscreenchange', updateBodyClasses);
+
+function toggleBGM() {
+  const on = Sound.toggleBGM();
+  const btn = document.getElementById('btn-bgm');
+  btn.textContent = on ? 'BGM: ON' : 'BGM: OFF';
+  btn.className = on ? 'pixel-btn green' : 'pixel-btn dark';
+}
+
+function toggleFlipP1() {
+  p1Flipped = !p1Flipped;
+  document.getElementById('vs-board-0').classList.toggle('flipped', p1Flipped);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function stopLoops() {
+  if (sp.timer) clearInterval(sp.timer);
+  if (vs.timer) clearInterval(vs.timer);
+  sp.running = false;
+  vs.running = false;
+}
+
+function goHome() {
+  stopLoops();
+  document.getElementById('result-modal').classList.remove('active');
+  showScreen('title-screen');
+}
+
+function openHowToPage(targetMode) {
+  stopLoops();
+  document.getElementById('result-modal').classList.remove('active');
+
+  const badge = document.getElementById('howto-mode-badge');
+  const b1 = document.getElementById('btn-howto-start-1p');
+  const b2 = document.getElementById('btn-howto-start-2p');
+
+  if (targetMode === 'single') {
+    badge.textContent = '1인 근무 출근 전 필수 안내';
+    b1.style.display = 'inline-block';
+    b2.style.display = 'none';
+  } else if (targetMode === 'versus') {
+    badge.textContent = '2인 대전 출근 전 필수 안내';
+    b1.style.display = 'none';
+    b2.style.display = 'inline-block';
+  } else {
+    badge.textContent = '출근 전 게임 방법 안내';
+    b1.style.display = 'inline-block';
+    b2.style.display = 'inline-block';
+  }
+  showScreen('howto-screen');
+}
+
+function replayMode() {
+  document.getElementById('result-modal').classList.remove('active');
+  if (lastPlayedMode === 'single') startSingleGame();
+  else startVersusGame();
+}
+
+function toast(el, msg, color = '#ffbe0b') {
+  const d = document.createElement('div');
+  d.className = 'float-toast';
+  d.style.color = color;
+  d.textContent = msg;
+  el.appendChild(d);
+  setTimeout(() => d.remove(), 860);
+}
+
+function fmtClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+
+/* ============================================================================
+   5. CUSTOMER GENERATOR
+============================================================================ */
+function makeCustomer(phase, allowFullCatalog = true) {
+  const prof = CUST_PROFILES[Math.floor(Math.random() * CUST_PROFILES.length)];
+  const pool = allowFullCatalog ? ITEMS : VS_ITEMS;
+
+  let itemCount = 1;
+  if (phase === 1) itemCount = Math.random() < 0.55 ? 1 : 2;
+  else if (phase === 2) itemCount = 2 + Math.floor(Math.random() * 2);
+  else itemCount = 2 + Math.floor(Math.random() * 3);
+
+  const basket = [];
+  for (let i = 0; i < itemCount; i++) {
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    basket.push({ ...pick, entered: false });
+  }
+
+  if (prof.isMinor && !basket.some(x => x.alcohol) && Math.random() < 0.32) {
+    const beerItem = ITEMS.find(x => x.id === 'beer');
+    if (basket.length >= 2) basket[basket.length - 1] = { ...beerItem, entered: false };
+    else basket.push({ ...beerItem, entered: false });
+  }
+
+  const hasAlcohol = basket.some(x => x.alcohol);
+  const needsBag = Math.random() < 0.35;
+  const itemSum = basket.reduce((a, b) => a + b.price, 0) + (needsBag ? 100 : 0);
+
+  const payMethod = Math.random() < 0.52 ? 'card' : 'cash';
+  let givenCash = 0;
+  if (payMethod === 'cash') {
+    const bills = [2000, 3000, 5000, 6000, 10000, 15000, 20000];
+    givenCash = bills.find(b => b > itemSum) || (Math.ceil((itemSum + 1000) / 5000) * 5000);
+  }
+
+  const basePatience = phase === 1 ? 36 : phase === 2 ? 28 : 22;
+
+  return {
+    name: prof.name,
+    sprite: prof.sprite,
+    isMinor: prof.isMinor,
+    speed: prof.speed,
+    line: (prof.isMinor && hasAlcohol) ? '혹시 이것도 같이 계산 되나요?' : prof.line,
+    basket,
+    needsBag,
+    needsId: hasAlcohol && !prof.isMinor,
+    payMethod,
+    givenCash,
+    totalPrice: itemSum,
+    patience: basePatience,
+    maxPatience: basePatience
+  };
+}
+
+/* ============================================================================
+   6. SINGLE PLAYER ENGINE
+============================================================================ */
+const sp = {
+  running: false,
+  timer: null,
+  gameSec: 300,
+  tickCount: 0,
+  score: 0,
+  combo: 0,
+  lives: 5,
+  servedCount: 0,
+  rejectedAlcoholCount: 0,
+  queue: [],
+  current: null,
+  enteredList: [],
+  bagAdded: false,
+  idChecked: false,
+  changeEntered: 0,
+  spills: 0,
+  expired: 0,
+  fridge: [true, true, true, true],
+  duties: { mop: 0, trash: 0, fridge: 0 },
+  spawnCooldown: 2
+};
+
+function spPhase() {
+  if (sp.gameSec > 210) return 1;
+  if (sp.gameSec > 90)  return 2;
+  return 3;
+}
+
+function buildSinglePOSGrid() {
+  const grid = document.getElementById('sp-pos-items');
+  grid.innerHTML = ITEMS.map(it => `
+    <button class="pixel-btn pos-item-btn" onclick="spClickPosItem('${it.id}')">
+      ${spriteTag(it.sprite, 0.72)}
+      <span>${it.name}</span>
+      <span class="p-price">${it.price.toLocaleString()}원</span>
+    </button>
+  `).join('');
+}
+
+function startSingleGame() {
+  stopLoops();
+  lastPlayedMode = 'single';
+  showScreen('single-screen');
+  buildSinglePOSGrid();
+
+  sp.running = true;
+  sp.gameSec = 300;
+  sp.tickCount = 0;
+  sp.score = 0;
+  sp.combo = 0;
+  sp.lives = 5;
+  sp.servedCount = 0;
+  sp.rejectedAlcoholCount = 0;
+  sp.queue = [makeCustomer(1, true)];
+  sp.current = null;
+  sp.spills = 0;
+  sp.expired = 0;
+  sp.fridge = [true, true, true, true];
+  sp.duties = { mop: 0, trash: 0, fridge: 0 };
+  sp.spawnCooldown = 6;
+
+  spNextCustomer();
+  spRenderAll();
+
+  sp.timer = setInterval(spTick, 500);
+}
+
+function spNextCustomer() {
+  if (sp.queue.length === 0) {
+    sp.current = null;
+    sp.enteredList = [];
+    sp.bagAdded = false;
+    sp.idChecked = false;
+    sp.changeEntered = 0;
+    return;
+  }
+  sp.current = sp.queue.shift();
+  sp.enteredList = [];
+  sp.bagAdded = false;
+  sp.idChecked = false;
+  sp.changeEntered = 0;
+}
+
+function spTick() {
+  if (!sp.running) return;
+  sp.tickCount++;
+  sp.gameSec--;
+
+  if (sp.gameSec <= 0) {
+    sp.gameSec = 0;
+    spRenderHud();
+    finishSingleGame(true);
+    return;
+  }
+
+  const phase = spPhase();
+
+  sp.spawnCooldown--;
+  if (sp.spawnCooldown <= 0) {
+    if (sp.queue.length < 6) {
+      sp.queue.push(makeCustomer(phase, true));
+      if (!sp.current) spNextCustomer();
+    }
+    sp.spawnCooldown = phase === 1 ? 14 : phase === 2 ? 9 : 6;
+  }
+
+  if (sp.tickCount % 16 === 0 && sp.spills < 2) sp.spills++;
+  if (sp.tickCount % 20 === 0 && sp.expired < 2) sp.expired++;
+  if (sp.tickCount % 18 === 0) {
+    const fullIdx = sp.fridge.map((v, i) => v ? i : -1).filter(i => i >= 0);
+    if (fullIdx.length > 0 && sp.fridge.filter(v => !v).length < 2) {
+      const pick = fullIdx[Math.floor(Math.random() * fullIdx.length)];
+      sp.fridge[pick] = false;
+    }
+  }
+
+  if (sp.current) {
+    sp.current.patience -= 0.5 * (sp.current.speed || 1);
+    if (sp.current.patience <= 0) {
+      Sound.err();
+      sp.lives--;
+      sp.combo = 0;
+      toast(document.getElementById('single-screen'), '손님이 기다리다 나갔습니다! (-1 평판)', '#ff4d6d');
+      if (sp.lives <= 0) {
+        spRenderHud();
+        finishSingleGame(false);
+        return;
+      }
+      spNextCustomer();
+      spRenderCustomerAndPOS();
+    } else {
+      const fill = document.getElementById('sp-patience-fill');
+      if (fill) {
+        const pct = Math.max(0, (sp.current.patience / sp.current.maxPatience) * 100);
+        fill.style.width = pct + '%';
+        fill.style.backgroundColor = pct > 50 ? '#38b000' : pct > 25 ? '#ff9f1c' : '#e71d36';
+      }
+    }
+  }
+
+  spRenderHud();
+  spRenderDuties();
+}
+
+function spClickPosItem(itemId) {
+  if (!sp.running || !sp.current) return;
+
+  if (itemId === 'beer' && sp.current.isMinor) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '🚨 학생에게 주류 판매 불가! [🚫 주류거절] 클릭!', '#ff4d6d');
+    return;
+  }
+
+  const target = sp.current.basket.find(it => it.id === itemId && !it.entered);
+  if (!target) {
+    Sound.err();
+    sp.current.patience = Math.max(1, sp.current.patience - 1.5);
+    toast(document.getElementById('single-screen'), '손님이 가져온 물건이 아닙니다!', '#ff4d6d');
+    return;
+  }
+  target.entered = true;
+  sp.enteredList.push({ name: target.name, price: target.price });
+  Sound.beep();
+  spRenderCustomerAndPOS();
+}
+
+function spClickBag() {
+  if (!sp.running || !sp.current) return;
+  if (!sp.current.needsBag) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '봉투는 필요 없다고 하셨어요!', '#ff9f1c');
+    return;
+  }
+  if (sp.bagAdded) return;
+  sp.bagAdded = true;
+  sp.enteredList.push({ name: '비닐봉투', price: 100 });
+  Sound.beep();
+  spRenderCustomerAndPOS();
+}
+
+function spClickId() {
+  if (!sp.running || !sp.current) return;
+  if (sp.current.isMinor && sp.current.basket.some(x => x.alcohol)) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '학생증(미성년자) 확인! [🚫 주류거절]로 회수하세요!', '#ff4d6d');
+    return;
+  }
+  if (!sp.current.needsId) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '주류 상품이 없습니다!', '#ff9f1c');
+    return;
+  }
+  if (sp.idChecked) return;
+  sp.idChecked = true;
+  Sound.beep();
+  toast(document.getElementById('single-screen'), '성인 신분증 확인 완료!', '#2ec4b6');
+  spRenderCustomerAndPOS();
+}
+
+function spRejectAlcohol() {
+  if (!sp.running || !sp.current) return;
+  const hasAlcohol = sp.current.basket.some(x => x.alcohol);
+  if (!hasAlcohol) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '거절할 주류 상품이 없습니다!', '#ff9f1c');
+    return;
+  }
+  if (!sp.current.isMinor) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '성인 손님입니다! 신분증 확인 후 판매하세요!', '#ff9f1c');
+    return;
+  }
+
+  sp.current.basket = sp.current.basket.filter(x => !x.alcohol);
+  sp.current.needsId = false;
+  sp.current.totalPrice = sp.current.basket.reduce((a, b) => a + b.price, 0) + (sp.current.needsBag ? 100 : 0);
+  sp.rejectedAlcoholCount++;
+  sp.score += 500;
+
+  if (sp.current.basket.length === 0) {
+    Sound.cash();
+    sp.combo++;
+    sp.servedCount++;
+    toast(document.getElementById('single-screen'), '학생 주류 판매 차단 완료! (+500원)', '#80ffdb');
+    spNextCustomer();
+  } else {
+    Sound.duty();
+    sp.current.line = '앗 죄송해요! 나머지 물건만 계산해 주세요!';
+    toast(document.getElementById('single-screen'), '캔맥주 회수 완료! (+500원)', '#2ec4b6');
+  }
+  spRenderAll();
+}
+
+function spReadyToPay() {
+  if (!sp.current) return false;
+  if (sp.current.isMinor && sp.current.basket.some(x => x.alcohol)) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '🚨 학생에게 주류 판매 불가! [🚫 주류거절] 클릭!', '#ff4d6d');
+    return false;
+  }
+  const allEntered = sp.current.basket.every(b => b.entered);
+  if (!allEntered) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '아직 포스기에 안 찍은 물건이 있어요!', '#ff4d6d');
+    return false;
+  }
+  if (sp.current.needsBag && !sp.bagAdded) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '비닐봉투(+100)를 눌러주세요!', '#ff9f1c');
+    return false;
+  }
+  if (sp.current.needsId && !sp.idChecked) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '19+ 신분증 확인을 먼저 해주세요!', '#ff4d6d');
+    return false;
+  }
+  return true;
+}
+
+function spClickCard() {
+  if (!sp.running || !spReadyToPay()) return;
+  if (sp.current.payMethod !== 'card') {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '현금 결제 손님입니다!', '#ff9f1c');
+    return;
+  }
+  spCompleteCustomer();
+}
+
+function spAddChange(amt) {
+  if (!sp.running || !sp.current || sp.current.payMethod !== 'cash') return;
+  sp.changeEntered += amt;
+  Sound.beep();
+  document.getElementById('sp-cash-change').textContent = sp.changeEntered.toLocaleString() + '원';
+}
+
+function spResetChange() {
+  sp.changeEntered = 0;
+  document.getElementById('sp-cash-change').textContent = '0원';
+}
+
+function spClickCash() {
+  if (!sp.running || !spReadyToPay()) return;
+  if (sp.current.payMethod !== 'cash') {
+    Sound.err();
+    toast(document.getElementById('single-screen'), '카드 결제 손님입니다!', '#ff9f1c');
+    return;
+  }
+  const needChange = sp.current.givenCash - sp.current.totalPrice;
+  if (sp.changeEntered !== needChange) {
+    Sound.err();
+    toast(document.getElementById('single-screen'), `거스름돈 오차! (${needChange.toLocaleString()}원 필요)`, '#ff4d6d');
+    spResetChange();
+    return;
+  }
+  spCompleteCustomer();
+}
+
+function spCompleteCustomer() {
+  Sound.cash();
+  sp.combo++;
+  sp.servedCount++;
+  const bonus = Math.min(sp.combo, 6) * 100;
+  const gained = sp.current.totalPrice + bonus;
+  sp.score += gained;
+  toast(document.getElementById('single-screen'), `+${gained.toLocaleString()}원! (${sp.combo}콤보)`, '#80ffdb');
+  spNextCustomer();
+  spRenderAll();
+}
+
+function spCleanSpill() {
+  if (!sp.running || sp.spills <= 0) return;
+  sp.spills--;
+  sp.duties.mop++;
+  sp.score += 300;
+  Sound.duty();
+  toast(document.getElementById('single-screen'), '바닥 청소 완료! (+300원)', '#2ec4b6');
+  spRenderHud();
+  spRenderDuties();
+}
+
+function spClearExpired() {
+  if (!sp.running || sp.expired <= 0) return;
+  sp.expired--;
+  sp.duties.trash++;
+  sp.score += 300;
+  Sound.duty();
+  toast(document.getElementById('single-screen'), '폐기 상품 정리 완료! (+300원)', '#ff9f1c');
+  spRenderHud();
+  spRenderDuties();
+}
+
+function spRestockFridge(idx) {
+  if (!sp.running || sp.fridge[idx]) return;
+  sp.fridge[idx] = true;
+  sp.duties.fridge++;
+  sp.score += 300;
+  Sound.duty();
+  toast(document.getElementById('single-screen'), '음료 진열 보충! (+300원)', '#80ffdb');
+  spRenderHud();
+  spRenderDuties();
+}
+
+function spRenderAll() {
+  spRenderHud();
+  spRenderCustomerAndPOS();
+  spRenderDuties();
+}
+
+function spRenderHud() {
+  document.getElementById('sp-score').textContent = sp.score.toLocaleString() + '원';
+  document.getElementById('sp-combo').textContent = sp.combo;
+  document.getElementById('sp-lives').textContent = '♥'.repeat(Math.max(0, sp.lives)) + '♡'.repeat(Math.max(0, 5 - sp.lives));
+
+  const clk = document.getElementById('sp-clock');
+  clk.textContent = fmtClock(sp.gameSec);
+  clk.classList.toggle('urgent', sp.gameSec <= 60);
+
+  const ph = spPhase();
+  const tag = document.getElementById('sp-phase');
+  if (ph === 1) { tag.textContent = '여유'; tag.className = 'phase-tag'; }
+  else if (ph === 2) { tag.textContent = '분주함'; tag.className = 'phase-tag busy'; }
+  else { tag.textContent = '마감 러시!'; tag.className = 'phase-tag rush'; }
+
+  document.getElementById('sp-queue-count').textContent = `(${sp.queue.length})`;
+  document.getElementById('sp-queue-icons').innerHTML = sp.queue.slice(0, 4).map(c => spriteTag(c.sprite, 0.42)).join('');
+}
+
+function spRenderCustomerAndPOS() {
+  const stage = document.getElementById('sp-customer-stage');
+  const tray = document.getElementById('sp-basket-tray');
+  const receipt = document.getElementById('sp-receipt');
+  const totalEl = document.getElementById('sp-total-amt');
+  const payEl = document.getElementById('sp-pay-type');
+  const statusEl = document.getElementById('sp-pos-status');
+
+  if (!sp.current) {
+    stage.innerHTML = `<div style="color:#bde0fe; font-size:12px; padding:12px;">잠시 한숨 돌리는 중... 마감 업무를 확인하세요!</div>`;
+    tray.innerHTML = `<span style="color:#7f6534; font-size:11px;">대기 중인 물건 없음</span>`;
+    document.getElementById('sp-remain-count').textContent = '남은 품목: 0';
+    receipt.innerHTML = `<div style="color:#6c757d;">-- 다음 손님을 기다리는 중 --</div>`;
+    totalEl.textContent = '0원';
+    payEl.textContent = '-';
+    statusEl.textContent = '대기 중';
+    document.getElementById('sp-cash-given').textContent = '0원';
+    document.getElementById('sp-cash-change').textContent = '0원';
+    document.getElementById('sp-btn-bag').disabled = true;
+    document.getElementById('sp-btn-id').disabled = true;
+    document.getElementById('sp-btn-reject').disabled = true;
+    document.getElementById('sp-btn-card').disabled = true;
+    document.getElementById('sp-btn-cash').disabled = true;
+    return;
+  }
+
+  const c = sp.current;
+  const hasAlcohol = c.basket.some(x => x.alcohol);
+  const pct = Math.max(0, (c.patience / c.maxPatience) * 100);
+  stage.innerHTML = `
+    <div class="cust-avatar-col">
+      <div class="patience-track"><div id="sp-patience-fill" class="patience-fill" style="width:${pct}%"></div></div>
+      ${spriteTag(c.sprite, 0.95)}
+    </div>
+    <div class="speech-bubble">
+      <div><b>${c.name}</b>: "${c.line}"</div>
+      <div class="speech-tags">
+        ${c.isMinor ? `<span class="tag-pill minor">🎒 학생(미성년자)</span>` : ''}
+        <span class="tag-pill ${c.payMethod}">${c.payMethod === 'card' ? '💳 카드결제' : `💵 현금 ${c.givenCash.toLocaleString()}원`}</span>
+        ${c.needsBag ? `<span class="tag-pill bag ${sp.bagAdded ? 'done' : ''}">🛍️ 봉투 필요</span>` : ''}
+        ${(hasAlcohol && !c.isMinor) ? `<span class="tag-pill id19 ${sp.idChecked ? 'done' : ''}">🔞 신분증 확인</span>` : ''}
+        ${(hasAlcohol && c.isMinor) ? `<span class="tag-pill id19">🚫 주류 판매금지!</span>` : ''}
+      </div>
+    </div>
+  `;
+
+  tray.innerHTML = c.basket.map(it => `
+    <div class="basket-item ${it.entered ? 'entered' : ''}">
+      ${spriteTag(it.sprite, 0.78)}
+      <span>${it.name}</span>
+    </div>
+  `).join('');
+
+  const remain = c.basket.filter(b => !b.entered).length;
+  document.getElementById('sp-remain-count').textContent = `남은 품목: ${remain}`;
+
+  if (sp.enteredList.length === 0) {
+    receipt.innerHTML = `<div style="color:#6c757d;">포스기 상품 버튼을 눌러 물건을 입력하세요!</div>`;
+  } else {
+    receipt.innerHTML = sp.enteredList.map(r => `<div style="display:flex; justify-content:space-between;"><span>${r.name}</span><span>${r.price.toLocaleString()}원</span></div>`).join('');
+    receipt.scrollTop = receipt.scrollHeight;
+  }
+
+  const enteredSum = sp.enteredList.reduce((a, b) => a + b.price, 0);
+  totalEl.textContent = enteredSum.toLocaleString() + '원';
+  payEl.textContent = c.payMethod === 'card' ? '카드' : '현금';
+  statusEl.textContent = (c.isMinor && hasAlcohol) ? '주류 거절 필요!' : (remain === 0 ? '결제 가능!' : `입력 남음 (${remain})`);
+
+  document.getElementById('sp-btn-bag').disabled = !c.needsBag || sp.bagAdded;
+  document.getElementById('sp-btn-id').disabled = !c.needsId || sp.idChecked;
+  document.getElementById('sp-btn-reject').disabled = !(c.isMinor && hasAlcohol);
+  document.getElementById('sp-btn-card').disabled = c.payMethod !== 'card';
+  document.getElementById('sp-btn-cash').disabled = c.payMethod !== 'cash';
+  document.getElementById('sp-cash-given').textContent = c.payMethod === 'cash' ? c.givenCash.toLocaleString() + '원' : '0원';
+  document.getElementById('sp-cash-change').textContent = sp.changeEntered.toLocaleString() + '원';
+}
+
+function spRenderDuties() {
+  document.getElementById('sp-fridge-slots').innerHTML = sp.fridge.map((full, idx) =>
+    full
+      ? `<div class="fridge-slot" title="채워짐">${spriteTag('drink', 0.68)}</div>`
+      : `<div class="fridge-slot empty" onclick="spRestockFridge(${idx})" title="클릭해서 음료 채우기!">+</div>`
+  ).join('');
+
+  const bar = document.getElementById('sp-floor-duties');
+  let html = '';
+  for (let i = 0; i < sp.spills; i++) {
+    html += `<button class="pixel-btn light duty-btn" onclick="spCleanSpill()">${spriteTag('spill', 0.8)} 바닥 닦기!</button>`;
+  }
+  for (let i = 0; i < sp.expired; i++) {
+    html += `<button class="pixel-btn orange duty-btn" onclick="spClearExpired()">${spriteTag('bento', 0.8)} 폐기 버리기!</button>`;
+  }
+  if (!html) {
+    html = `<span style="font-size:10px; color:#95d5b2;">✓ 현재 바닥과 폐기 상품이 깨끗합니다.</span>`;
+  }
+  bar.innerHTML = html;
+
+  const m = Math.min(4, sp.duties.mop);
+  const t = Math.min(4, sp.duties.trash);
+  const f = Math.min(4, sp.duties.fridge);
+  const pM = document.getElementById('pill-mop');
+  const pT = document.getElementById('pill-trash');
+  const pF = document.getElementById('pill-fridge');
+
+  pM.textContent = `바닥청소 ${m}/4`; pM.classList.toggle('done', m >= 4);
+  pT.textContent = `폐기정리 ${t}/4`; pT.classList.toggle('done', t >= 4);
+  pF.textContent = `음료진열 ${f}/4`; pF.classList.toggle('done', f >= 4);
+
+  const pct = Math.round(((m + t + f) / 12) * 100);
+  document.getElementById('sp-duty-pct').textContent = `${pct}% 완료`;
+}
+
+function finishSingleGame(survived) {
+  stopLoops();
+  Sound.end();
+
+  const m = Math.min(4, sp.duties.mop);
+  const t = Math.min(4, sp.duties.trash);
+  const f = Math.min(4, sp.duties.fridge);
+  const dutyPct = Math.round(((m + t + f) / 12) * 100);
+  const dutyBonus = dutyPct === 100 ? 5000 : 0;
+  const finalScore = sp.score + dutyBonus;
+
+  let rank = 'C';
+  let desc = '고생하셨습니다! 다음엔 마감 업무도 챙겨보세요.';
+  if (!survived) {
+    rank = 'F';
+    desc = '손님 평판이 바닥나 마감 전 중도 퇴근했습니다...';
+  } else if (finalScore >= 32000 && dutyPct === 100) {
+    rank = 'S';
+    desc = '완벽한 에이스 알바! 칼퇴근 & 보너스 확정!';
+  } else if (finalScore >= 22000 && dutyPct >= 75) {
+    rank = 'A';
+    desc = '훌륭한 계산 속도와 깔끔한 마감 처리!';
+  } else if (finalScore >= 13000) {
+    rank = 'B';
+    desc = '무사히 퇴근 시간까지 버텨냈습니다!';
+  }
+
+  document.getElementById('res-title').textContent = survived ? '00:00 마감 완료! 퇴근합니다!' : '평판 하락! 마감 실패';
+  document.getElementById('res-rank').textContent = rank;
+  document.getElementById('res-desc').textContent = desc;
+  document.getElementById('res-table').innerHTML = `
+    <div>• 응대 완료 손님: <b>${sp.servedCount}명</b></div>
+    <div>• 미성년 주류 차단: <b>${sp.rejectedAlcoholCount}건</b></div>
+    <div>• 매장 매출 합계: <b>${sp.score.toLocaleString()}원</b></div>
+    <div>• 마감 업무 달성률: <b>${dutyPct}%</b> (보너스 +${dutyBonus.toLocaleString()}원)</div>
+    <div style="border-top:2px dashed #ccc; margin-top:4px; padding-top:4px;">• 최종 정산 점수: <b style="color:#e71d36;">${finalScore.toLocaleString()}원</b></div>
+  `;
+  document.getElementById('result-modal').classList.add('active');
+}
+
+/* ============================================================================
+   7. 2P VERSUS MODE ENGINE
+============================================================================ */
+const vs = {
+  running: false,
+  timer: null,
+  sec: 90,
+  players: [null, null]
+};
+
+function createVSPlayer(idx) {
+  return {
+    idx,
+    score: 0,
+    combo: 0,
+    served: 0,
+    current: makeCustomer(2, false),
+    bagAdded: false,
+    idChecked: false,
+    changeEntered: 0,
+    spillBlocked: false
+  };
+}
+
+function startVersusGame() {
+  stopLoops();
+  lastPlayedMode = 'versus';
+  showScreen('versus-screen');
+
+  vs.running = true;
+  vs.sec = 90;
+  vs.players = [createVSPlayer(0), createVSPlayer(1)];
+
+  vsRenderPlayer(0);
+  vsRenderPlayer(1);
+  vsRenderHud();
+
+  vs.timer = setInterval(() => {
+    if (!vs.running) return;
+    vs.sec--;
+    vsRenderHud();
+    if (vs.sec <= 0) {
+      finishVersusGame();
+    }
+  }, 1000);
+}
+
+function vsRenderHud() {
+  document.getElementById('vs-score-0').textContent = vs.players[0].score.toLocaleString() + '원';
+  document.getElementById('vs-score-1').textContent = vs.players[1].score.toLocaleString() + '원';
+  const clk = document.getElementById('vs-clock');
+  clk.textContent = fmtClock(vs.sec);
+  clk.classList.toggle('urgent', vs.sec <= 20);
+}
+
+function vsRenderPlayer(pIdx) {
+  const p = vs.players[pIdx];
+  const c = p.current;
+  const hasAlcohol = c.basket.some(x => x.alcohol);
+
+  document.getElementById(`vs-combo-${pIdx}`).textContent = p.combo;
+  const remain = c.basket.filter(b => !b.entered).length;
+  document.getElementById(`vs-status-${pIdx}`).textContent = (c.isMinor && hasAlcohol)
+    ? '주류거절 필요!'
+    : (remain === 0 ? '결제 가능!' : `품목 ${remain}개`);
+
+  const enteredSum = c.basket.filter(b => b.entered).reduce((a, b) => a + b.price, 0) + (p.bagAdded ? 100 : 0);
+
+  document.getElementById(`vs-cust-${pIdx}`).innerHTML = `
+    ${spriteTag(c.sprite, 0.72)}
+    <div style="font-size:10px; flex:1;">
+      <div><b>${c.name}</b> · 합계 <b style="color:#ffbe0b;">${enteredSum.toLocaleString()}원</b></div>
+      <div style="display:flex; flex-wrap:wrap; gap:3px; margin-top:2px;">
+        ${c.isMinor ? `<span class="tag-pill minor">🎒 학생</span>` : ''}
+        <span class="tag-pill ${c.payMethod}">${c.payMethod === 'card' ? '💳 카드' : `💵 현금 ${c.givenCash.toLocaleString()}`}</span>
+        ${c.needsBag ? `<span class="tag-pill bag ${p.bagAdded?'done':''}">🛍️ 봉투</span>` : ''}
+        ${(hasAlcohol && !c.isMinor) ? `<span class="tag-pill id19 ${p.idChecked?'done':''}">🔞 성인</span>` : ''}
+        ${(hasAlcohol && c.isMinor) ? `<span class="tag-pill id19">🚫 주류금지</span>` : ''}
+      </div>
+    </div>
+  `;
+
+  document.getElementById(`vs-basket-${pIdx}`).innerHTML = c.basket.map(it => `
+    <div class="vs-mini-item ${it.entered ? 'entered' : ''}">
+      ${spriteTag(it.sprite, 0.58)}
+      <span>${it.name}</span>
+    </div>
+  `).join('');
+
+  const atkBox = document.getElementById(`vs-attack-${pIdx}`);
+  if (p.spillBlocked) {
+    atkBox.innerHTML = `
+      <div class="vs-attack-banner">
+        <span>💥 바닥 얼룩 방해!</span>
+        <button class="pixel-btn light" style="padding:2px 6px; font-size:10px;" onpointerdown="vsCleanSpill(${pIdx})">닦기!</button>
+      </div>
+    `;
+  } else {
+    atkBox.innerHTML = '';
+  }
+
+  const ctrl = document.getElementById(`vs-controls-${pIdx}`);
+  ctrl.innerHTML = `
+    <div class="vs-item-btns">
+      ${VS_ITEMS.map((it, i) => `
+        <button class="pixel-btn light" onpointerdown="vsClickItem(${pIdx}, '${it.id}')">
+          ${spriteTag(it.sprite, 0.58)}
+          <span>${pIdx===0 ? `[${i+1}]` : ''}${it.name.slice(0,4)}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="vs-pay-row">
+      <button class="pixel-btn orange" ${(!c.needsBag || p.bagAdded)?'disabled':''} onpointerdown="vsClickBag(${pIdx})">🛍️ 봉투</button>
+      <button class="pixel-btn red" ${(!c.needsId || p.idChecked)?'disabled':''} onpointerdown="vsClickId(${pIdx})">🪪 성인</button>
+      <button class="pixel-btn purple" ${!(c.isMinor && hasAlcohol)?'disabled':''} onpointerdown="vsRejectAlcohol(${pIdx})">🚫 거절</button>
+      <button class="pixel-btn blue" ${c.payMethod!=='card'?'disabled':''} onpointerdown="vsClickCard(${pIdx})">💳 카드</button>
+    </div>
+    <div class="vs-cash-row">
+      <button class="pixel-btn light" ${c.payMethod!=='cash'?'disabled':''} onpointerdown="vsAddChange(${pIdx},5000)">+5천</button>
+      <button class="pixel-btn light" ${c.payMethod!=='cash'?'disabled':''} onpointerdown="vsAddChange(${pIdx},1000)">+1천</button>
+      <button class="pixel-btn" ${c.payMethod!=='cash'?'disabled':''} onpointerdown="vsAddChange(${pIdx},500)">+5백</button>
+      <button class="pixel-btn" ${c.payMethod!=='cash'?'disabled':''} onpointerdown="vsAddChange(${pIdx},100)">+1백</button>
+      <button class="pixel-btn green" ${c.payMethod!=='cash'?'disabled':''} onpointerdown="vsClickCash(${pIdx})">${p.changeEntered>0 ? p.changeEntered : '정산'}</button>
+    </div>
+  `;
+}
+
+function vsClickItem(pIdx, itemId) {
+  if (!vs.running) return;
+  const p = vs.players[pIdx];
+
+  if (itemId === 'beer' && p.current.isMinor) {
+    Sound.err();
+    toast(document.getElementById(`vs-board-${pIdx}`), '🚨 학생 주류 불가! [거절] 클릭!', '#ff4d6d');
+    return;
+  }
+
+  const target = p.current.basket.find(b => b.id === itemId && !b.entered);
+  if (!target) {
+    Sound.err();
+    toast(document.getElementById(`vs-board-${pIdx}`), '해당 물건 없음!', '#ff4d6d');
+    return;
+  }
+  target.entered = true;
+  Sound.beep();
+  vsRenderPlayer(pIdx);
+}
+
+function vsClickBag(pIdx) {
+  if (!vs.running) return;
+  const p = vs.players[pIdx];
+  if (!p.current.needsBag || p.bagAdded) return;
+  p.bagAdded = true;
+  Sound.beep();
+  vsRenderPlayer(pIdx);
+}
+
+function vsClickId(pIdx) {
+  if (!vs.running) return;
+  const p = vs.players[pIdx];
+  if (p.current.isMinor && p.current.basket.some(x => x.alcohol)) {
+    Sound.err();
+    toast(document.getElementById(`vs-board-${pIdx}`), '학생입니다! [거절] 누르세요!', '#ff4d6d');
+    return;
+  }
+  if (!p.current.needsId || p.idChecked) return;
+  p.idChecked = true;
+  Sound.beep();
+  vsRenderPlayer(pIdx);
+}
+
+function vsRejectAlcohol(pIdx) {
+  if (!vs.running) return;
+  const p = vs.players[pIdx];
+  const hasAlcohol = p.current.basket.some(x => x.alcohol);
+  if (!hasAlcohol) { Sound.err(); return; }
+  if (!p.current.isMinor) {
+    Sound.err();
+    toast(document.getElementById(`vs-board-${pIdx}`), '성인 손님입니다!', '#ff9f1c');
+    return;
+  }
+
+  p.current.basket = p.current.basket.filter(x => !x.alcohol);
+  p.current.needsId = false;
+  p.current.totalPrice = p.current.basket.reduce((a, b) => a + b.price, 0) + (p.current.needsBag ? 100 : 0);
+  p.score += 500;
+
+  if (p.current.basket.length === 0) {
+    Sound.cash();
+    p.combo++;
+    p.served++;
+    toast(document.getElementById(`vs-board-${pIdx}`), '주류 차단! (+500원)', '#80ffdb');
+    vsTriggerComboAttack(pIdx);
+    p.current = makeCustomer(2, false);
+    p.bagAdded = false;
+    p.idChecked = false;
+    p.changeEntered = 0;
+  } else {
+    Sound.duty();
+    toast(document.getElementById(`vs-board-${pIdx}`), '맥주 회수! (+500원)', '#2ec4b6');
+  }
+
+  vsRenderPlayer(pIdx);
+  vsRenderHud();
+}
+
+function vsCleanSpill(pIdx) {
+  if (!vs.running) return;
+  const p = vs.players[pIdx];
+  if (!p.spillBlocked) return;
+  p.spillBlocked = false;
+  Sound.duty();
+  toast(document.getElementById(`vs-board-${pIdx}`), '바닥 청소 완료!', '#2ec4b6');
+  vsRenderPlayer(pIdx);
+}
+
+function vsCanPay(pIdx) {
+  const p = vs.players[pIdx];
+  const board = document.getElementById(`vs-board-${pIdx}`);
+  if (p.spillBlocked) {
+    Sound.err();
+    toast(board, '바닥 얼룩을 먼저 닦으세요!', '#ff4d6d');
+    return false;
+  }
+  if (p.current.isMinor && p.current.basket.some(x => x.alcohol)) {
+    Sound.err();
+    toast(board, '학생 주류를 거절하세요!', '#ff4d6d');
+    return false;
+  }
+  if (!p.current.basket.every(b => b.entered)) {
+    Sound.err();
+    toast(board, '물건을 모두 입력하세요!', '#ff4d6d');
+    return false;
+  }
+  if (p.current.needsBag && !p.bagAdded) {
+    Sound.err();
+    toast(board, '봉투를 눌러주세요!', '#ff9f1c');
+    return false;
+  }
+  if (p.current.needsId && !p.idChecked) {
+    Sound.err();
+    toast(board, '성인 확인을 눌러주세요!', '#ff4d6d');
+    return false;
+  }
+  return true;
+}
+
+function vsClickCard(pIdx) {
+  if (!vs.running || !vsCanPay(pIdx)) return;
+  if (vs.players[pIdx].current.payMethod !== 'card') { Sound.err(); return; }
+  vsCompleteCustomer(pIdx);
+}
+
+function vsAddChange(pIdx, amt) {
+  if (!vs.running) return;
+  const p = vs.players[pIdx];
+  if (p.current.payMethod !== 'cash') return;
+  p.changeEntered += amt;
+  Sound.beep();
+  vsRenderPlayer(pIdx);
+}
+
+function vsClickCash(pIdx) {
+  if (!vs.running || !vsCanPay(pIdx)) return;
+  const p = vs.players[pIdx];
+  if (p.current.payMethod !== 'cash') { Sound.err(); return; }
+  const need = p.current.givenCash - p.current.totalPrice;
+  if (p.changeEntered !== need) {
+    Sound.err();
+    toast(document.getElementById(`vs-board-${pIdx}`), `오차! (${need.toLocaleString()}원)`, '#ff4d6d');
+    p.changeEntered = 0;
+    vsRenderPlayer(pIdx);
+    return;
+  }
+  vsCompleteCustomer(pIdx);
+}
+
+function vsTriggerComboAttack(pIdx) {
+  const p = vs.players[pIdx];
+  const oppIdx = pIdx === 0 ? 1 : 0;
+  if (p.combo > 0 && p.combo % 3 === 0) {
+    vs.players[oppIdx].spillBlocked = true;
+    Sound.attack();
+    toast(document.getElementById(`vs-board-${oppIdx}`), '💥 3콤보 방해 공격!', '#ff4d6d');
+    vsRenderPlayer(oppIdx);
+  }
+}
+
+function vsCompleteCustomer(pIdx) {
+  const p = vs.players[pIdx];
+  Sound.cash();
+  p.combo++;
+  p.served++;
+  const gained = p.current.totalPrice + p.combo * 150;
+  p.score += gained;
+  toast(document.getElementById(`vs-board-${pIdx}`), `+${gained.toLocaleString()}원!`, '#80ffdb');
+
+  vsTriggerComboAttack(pIdx);
+
+  p.current = makeCustomer(2, false);
+  p.bagAdded = false;
+  p.idChecked = false;
+  p.changeEntered = 0;
+  vsRenderPlayer(pIdx);
+  vsRenderHud();
+}
+
+function finishVersusGame() {
+  stopLoops();
+  Sound.end();
+
+  const s0 = vs.players[0].score;
+  const s1 = vs.players[1].score;
+  let winner = '무승부!';
+  let badge = '=';
+  if (s0 > s1) { winner = 'PLAYER 1 승리!'; badge = '1P'; }
+  else if (s1 > s0) { winner = 'PLAYER 2 승리!'; badge = '2P'; }
+
+  document.getElementById('res-title').textContent = '2인 마감 대결 종료!';
+  document.getElementById('res-rank').textContent = badge;
+  document.getElementById('res-desc').textContent = winner;
+  document.getElementById('res-table').innerHTML = `
+    <div>• <b>1P</b> 매출: <b>${s0.toLocaleString()}원</b> (${vs.players[0].served}명 응대)</div>
+    <div>• <b>2P</b> 매출: <b>${s1.toLocaleString()}원</b> (${vs.players[1].served}명 응대)</div>
+  `;
+  document.getElementById('result-modal').classList.add('active');
+}
+
+window.addEventListener('keydown', (e) => {
+  if (!vs.running) return;
+  const k = e.key.toLowerCase();
+  if (k === '1') vsClickItem(0, VS_ITEMS[0].id);
+  else if (k === '2') vsClickItem(0, VS_ITEMS[1].id);
+  else if (k === '3') vsClickItem(0, VS_ITEMS[2].id);
+  else if (k === '4') vsClickItem(0, VS_ITEMS[3].id);
+  else if (k === 'q') vsClickBag(0);
+  else if (k === 'w') vsClickId(0);
+  else if (k === 'g') vsRejectAlcohol(0);
+  else if (k === 'e') vsClickCard(0);
+  else if (k === 'a') vsAddChange(0, 5000);
+  else if (k === 's') vsAddChange(0, 1000);
+  else if (k === 'd') vsAddChange(0, 500);
+  else if (k === 'z') vsAddChange(0, 100);
+  else if (k === 'r') vsClickCash(0);
+  else if (k === 'f') vsCleanSpill(0);
+});
+
+/* ============================================================================
+   8. BOOTSTRAP
+============================================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  initSprites();
+
+  if (window.innerWidth <= 680) {
+    applyViewMode('mobile');
+  } else {
+    applyViewMode('pc');
+  }
+
+  // Title Mascot Stage: Cute pixel characters only (no customer types / item lists)
+  const mascotStage = document.getElementById('title-mascots');
+  const mascots = ['mascot_clerk', 'mascot_cat', 'mascot_bear', 'mascot_chick'];
+  mascotStage.innerHTML = mascots.map(key => `
+    <div class="mascot-char">
+      ${spriteTag(key, 1.0)}
+      <div class="mascot-shadow"></div>
+    </div>
+  `).join('');
+});
+</script>
+</body>
+</html>
